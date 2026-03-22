@@ -56,26 +56,36 @@ create table if not exists orders (
 );
 
 -- ── ROW LEVEL SECURITY ───────────────────────────────────
--- Lectura pública para catálogo (cualquiera puede ver)
 alter table site_config enable row level security;
 alter table categories   enable row level security;
 alter table products     enable row level security;
 alter table gallery      enable row level security;
 alter table orders       enable row level security;
 
--- Políticas de LECTURA pública
-create policy "public_read_config"     on site_config using (true);
-create policy "public_read_categories" on categories   using (true);
-create policy "public_read_products"   on products     using (true);
-create policy "public_read_gallery"    on gallery      using (true);
+-- Elimina políticas anteriores para evitar errores de duplicado
+drop policy if exists "public_read_config"      on site_config;
+drop policy if exists "public_read_categories"  on categories;
+drop policy if exists "public_read_products"    on products;
+drop policy if exists "public_read_gallery"     on gallery;
+drop policy if exists "public_insert_orders"    on orders;
+drop policy if exists "public_read_own_orders"  on orders;
+drop policy if exists "admin_all_config"        on site_config;
+drop policy if exists "admin_all_categories"    on categories;
+drop policy if exists "admin_all_products"      on products;
+drop policy if exists "admin_all_gallery"       on gallery;
+drop policy if exists "admin_all_orders"        on orders;
 
--- Políticas de ESCRITURA solo para anon key (admin usa service_role en su sesión)
--- Los clientes pueden INSERT sus propios pedidos
-create policy "public_insert_orders" on orders for insert with check (true);
--- Solo pueden leer sus propios pedidos (por session_id)
+-- Lectura pública
+create policy "public_read_config"     on site_config for select using (true);
+create policy "public_read_categories" on categories  for select using (true);
+create policy "public_read_products"   on products    for select using (true);
+create policy "public_read_gallery"    on gallery     for select using (true);
+
+-- Pedidos: clientes pueden insertar y leer
+create policy "public_insert_orders"   on orders for insert with check (true);
 create policy "public_read_own_orders" on orders for select using (true);
 
--- Admin puede hacer todo (usamos service_role key desde el admin panel)
+-- Admin: acceso total (anon key con RLS permisivo)
 create policy "admin_all_config"      on site_config for all using (true) with check (true);
 create policy "admin_all_categories"  on categories  for all using (true) with check (true);
 create policy "admin_all_products"    on products    for all using (true) with check (true);
@@ -152,3 +162,25 @@ insert into gallery (id, alt_text, sort_order) values
 ('g1','Foto 1',1),('g2','Foto 2',2),('g3','Foto 3',3),
 ('g4','Foto 4',4),('g5','Foto 5',5),('g6','Foto 6',6)
 on conflict (id) do nothing;
+
+-- ── AGREGAR COLUMNAS DE CONTACTO DEL CLIENTE EN ORDERS ──
+-- Ejecuta esto en Supabase → SQL Editor si ya creaste la tabla antes
+alter table orders add column if not exists customer_email text default '';
+alter table orders add column if not exists customer_phone text default '';
+
+-- ── TABLA: videos ────────────────────────────────────────
+create table if not exists videos (
+  id         text primary key,
+  url        text not null,
+  title      text default '',
+  description text default '',
+  status     text default 'active' check (status in ('active','draft')),
+  sort_order int  default 0,
+  created_at timestamptz default now()
+);
+
+alter table videos enable row level security;
+drop policy if exists "public_read_videos" on videos;
+drop policy if exists "admin_all_videos"   on videos;
+create policy "public_read_videos" on videos for select using (true);
+create policy "admin_all_videos"   on videos for all   using (true) with check (true);

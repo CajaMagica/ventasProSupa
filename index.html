@@ -261,6 +261,22 @@ footer strong{color:var(--cream)}
   .hamburger{display:none!important}
 }
 
+/* ── VIDEOS ── */
+.videos-section{padding:3rem 1rem;background:var(--cream)}
+.videos-grid{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1.2rem}
+.video-card{background:var(--light);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);transition:transform .22s,box-shadow .22s}
+.video-card:hover{transform:translateY(-4px);box-shadow:0 12px 30px rgba(44,36,22,.13)}
+.video-embed{position:relative;padding-top:56.25%;width:100%;background:var(--dark);overflow:hidden}
+.video-embed iframe{position:absolute;inset:0;width:100%;height:100%;border:none}
+.video-thumb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;cursor:pointer;transition:opacity .3s}
+.video-play-btn{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:56px;height:56px;background:rgba(196,87,42,.9);border-radius:50%;display:flex;align-items:center;justify-content:center;pointer-events:none;transition:transform .2s,background .2s}
+.video-card:hover .video-play-btn{transform:translate(-50%,-50%) scale(1.1);background:var(--rust)}
+.video-play-btn::after{content:'';border-left:20px solid #fff;border-top:12px solid transparent;border-bottom:12px solid transparent;margin-left:4px}
+.video-info{padding:.8rem 1rem .9rem}
+.video-title{font-family:'Playfair Display',serif;font-size:.95rem;color:var(--dark);margin-bottom:.25rem;line-height:1.3}
+.video-desc{font-size:.75rem;color:var(--sand);line-height:1.4}
+@media(max-width:767px){.videos-grid{grid-template-columns:1fr;gap:.9rem}}
+
 /* ── CART CONTACT ── */
 .cart-contact-wrap{padding:.7rem 0 .6rem;border-top:1px solid var(--warm);border-bottom:1px solid var(--warm);margin-bottom:.8rem}
 .cart-contact-label{font-size:.73rem;font-weight:700;color:var(--text);margin-bottom:.5rem;text-align:center}
@@ -380,6 +396,7 @@ textarea.cf-input{resize:vertical;min-height:100px;line-height:1.6}
       <a href="#categorias">Catálogo</a>
       <a href="#destacados">Productos</a>
       <a href="#galeria">Galería</a>
+      <a href="#videos">Videos</a>
       <a href="#nosotros">Nosotros</a>
       <a href="#contacto">Contacto</a>
     </nav>
@@ -405,6 +422,7 @@ textarea.cf-input{resize:vertical;min-height:100px;line-height:1.6}
       <a href="#categorias" onclick="closeMobileNav()"><span class="ico">📂</span>Catálogo</a>
       <a href="#destacados" onclick="closeMobileNav()"><span class="ico">🛍</span>Productos</a>
       <a href="#galeria" onclick="closeMobileNav()"><span class="ico">📷</span>Galería</a>
+      <a href="#videos" onclick="closeMobileNav()"><span class="ico">🎬</span>Videos</a>
       <a href="#nosotros" onclick="closeMobileNav()"><span class="ico">💛</span>Nosotros</a>
       <a href="#contacto" onclick="closeMobileNav()"><span class="ico">📞</span>Contacto</a>
     </div>
@@ -517,6 +535,13 @@ textarea.cf-input{resize:vertical;min-height:100px;line-height:1.6}
   <img class="lightbox-img" id="lb-img" src="" alt=""/>
   <button class="lb-close" onclick="closeLightbox()">✕</button>
 </div>
+
+<!-- VIDEOS -->
+<section class="videos-section" id="videos" style="display:none">
+  <h2 class="section-title">Videos</h2>
+  <p class="section-sub" id="videos-sub">Mira nuestros productos en acción</p>
+  <div class="videos-grid" id="videos-grid"></div>
+</section>
 
 <!-- ABOUT -->
 <section class="about" id="nosotros">
@@ -684,17 +709,19 @@ async function boot(){
   console.log('[Boot] Conectando a Supabase:', hasSupabase);
 
   if(hasSupabase){
-    const [cfgRows,prods,cats,gals] = await Promise.all([
+    const [cfgRows,prods,cats,gals,vids] = await Promise.all([
       sbGet('site_config','select=key,value'),
       sbGet('products','select=*&status=eq.active'),
       sbGet('categories','select=*'),
       sbGet('gallery','select=*'),
+      sbGet('videos','select=*'),
     ]);
-    console.log('[Boot] cfgRows:', cfgRows?.length, '| prods:', prods?.length, '| cats:', cats?.length);
+    console.log('[Boot] cfgRows:', cfgRows?.length, '| prods:', prods?.length, '| cats:', cats?.length, '| videos:', vids?.length);
     if(cfgRows) cfgRows.forEach(r => CFG[r.key] = r.value);
     ALL_PRODS = prods || DEFAULT_PRODS;
     CATS      = cats  || DEFAULT_CATS;
     GALLERY   = gals  || [];
+    VIDEOS    = vids  || [];
     applyConfig();
   } else {
     console.warn('[Boot] Sin credenciales — usando datos por defecto');
@@ -706,6 +733,7 @@ async function boot(){
   buildChips();
   renderProds(ALL_PRODS);
   renderGallery();
+  renderVideos();
   renderAbout();
   loadCart();
 }
@@ -1156,6 +1184,76 @@ function showToast(msg,err=false){
   t.textContent=msg; t.style.background=err?'#c04040':'var(--teal)';
   t.classList.add('show'); clearTimeout(t._t);
   t._t=setTimeout(()=>t.classList.remove('show'),2300);
+}
+
+// ═══════════════════════════════════════════════════════
+// VIDEOS
+// ═══════════════════════════════════════════════════════
+let VIDEOS = [];
+
+function parseVideoEmbed(url){
+  if(!url) return null;
+  // YouTube: youtube.com/watch?v=ID or youtu.be/ID or youtube.com/shorts/ID
+  let m = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/);
+  if(m) return { type:'youtube', id:m[1],
+    embed:`https://www.youtube.com/embed/${m[1]}?rel=0&modestbranding=1`,
+    thumb:`https://img.youtube.com/vi/${m[1]}/hqdefault.jpg` };
+  // Vimeo: vimeo.com/ID
+  m = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if(m) return { type:'vimeo', id:m[1],
+    embed:`https://player.vimeo.com/video/${m[1]}?byline=0&portrait=0`,
+    thumb:null };
+  return null;
+}
+
+function renderVideos(){
+  const section = document.getElementById('videos');
+  const grid    = document.getElementById('videos-grid');
+  if(!section || !grid) return;
+  const active  = VIDEOS.filter(v => v.url && v.status !== 'draft');
+  // Hide section AND nav links when no videos
+  const navLinks = document.querySelectorAll('a[href="#videos"]');
+  if(!active.length){
+    section.style.display='none';
+    navLinks.forEach(l=>l.style.display='none');
+    return;
+  }
+  section.style.display='block';
+  navLinks.forEach(l=>l.style.display='');
+  grid.innerHTML='';
+  active.forEach(v => {
+    const parsed = parseVideoEmbed(v.url);
+    if(!parsed) return;
+    const card = document.createElement('div');
+    card.className = 'video-card';
+    card.innerHTML = `
+      <div class="video-embed" id="ve-${x(v.id)}">
+        ${parsed.thumb
+          ? `<img class="video-thumb" src="${parsed.thumb}" alt="${x(v.title||'Video')}" loading="lazy"
+               onclick="loadVideoEmbed('${x(v.id)}','${x(parsed.embed)}','${encodeURIComponent(v.url)}')"/>
+             <div class="video-play-btn"></div>`
+          : `<iframe src="${x(parsed.embed)}" allowfullscreen loading="lazy"
+               allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture"></iframe>`
+        }
+      </div>
+      ${(v.title||v.description) ? `<div class="video-info">
+        ${v.title ? `<div class="video-title">${x(v.title)}</div>` : ''}
+        ${v.description  ? `<div class="video-desc">${x(v.description)}</div>`  : ''}
+      </div>` : ''}`;
+    grid.appendChild(card);
+  });
+}
+
+function loadVideoEmbed(id, embedUrl, originalUrl){
+  const wrap = document.getElementById('ve-'+id);
+  if(!wrap) return;
+  const decodedUrl = originalUrl ? decodeURIComponent(originalUrl) : embedUrl;
+  wrap.innerHTML = `
+    <iframe src="${embedUrl}&autoplay=1" allowfullscreen
+      allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture"
+      loading="lazy"
+      onerror="this.parentElement.innerHTML=\'<div style=\\\"position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#1a1a1a;gap:.8rem;padding:1rem\\\"><p style=\\\"color:#fff;font-size:.82rem;text-align:center;opacity:.7\\\">Este video no permite reproducción aquí</p><a href=\\\"\'+ decodedUrl +\'\\\"\\\" target=\\\"_blank\\\" style=\\\"background:#c4572a;color:#fff;padding:.5rem 1.2rem;border-radius:50px;font-size:.8rem;font-weight:700;text-decoration:none\\\">▶ Ver en YouTube</a></div>\'">
+    </iframe>`;
 }
 
 boot();
