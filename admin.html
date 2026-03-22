@@ -34,7 +34,7 @@ input,textarea,select{font-family:inherit}
 .login-hint a{color:var(--teal)}
 #cms{display:none;min-height:100vh;flex-direction:row}
 #cms.visible{display:flex}
-aside{width:var(--sidebar);flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow:hidden;transition:width .28s cubic-bezier(.4,0,.2,1)}
+aside{width:var(--sidebar);flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow:hidden;transition:width .28s cubic-bezier(.4,0,.2,1);min-height:0}
 
 /* ── SIDEBAR COLLAPSED ── */
 aside.collapsed{width:var(--sidebar-collapsed)}
@@ -88,18 +88,22 @@ aside.collapsed .nav-item:hover::after{
 #cms.visible aside.collapsed ~ * #collapse-btn,
 body.sidebar-collapsed #collapse-btn{left:calc(var(--sidebar-collapsed) - 11px);transform:rotate(180deg)}
 #cms{position:relative}
-.sidebar-logo{padding:1.5rem 1.3rem 1rem;border-bottom:1px solid var(--border)}
+.sidebar-logo{padding:1.5rem 1.3rem 1rem;border-bottom:1px solid var(--border);flex-shrink:0}
 .sidebar-logo h2{font-family:'Playfair Display',serif;font-size:1.2rem;color:var(--cream);display:flex;align-items:center;gap:.4rem}
 .sidebar-logo p{font-size:.72rem;color:var(--muted);margin-top:.2rem}
 .sb-badge{display:inline-flex;align-items:center;gap:.3rem;background:rgba(74,155,142,.15);color:var(--teal);font-size:.65rem;font-weight:700;padding:.2rem .5rem;border-radius:50px;margin-top:.4rem}
-nav.cms-nav{padding:.8rem 0;flex:1}
+nav.cms-nav{padding:.8rem 0;flex:1;overflow-y:auto;overflow-x:hidden;min-height:0;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+nav.cms-nav::-webkit-scrollbar{width:4px}
+nav.cms-nav::-webkit-scrollbar-track{background:transparent}
+nav.cms-nav::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+nav.cms-nav::-webkit-scrollbar-thumb:hover{background:var(--muted)}
 .nav-group{margin-bottom:.3rem}
 .nav-group-title{font-size:.68rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);padding:.6rem 1.3rem .3rem}
 .nav-item{display:flex;align-items:center;gap:.6rem;padding:.62rem 1.3rem;font-size:.88rem;color:var(--sand);cursor:pointer;border-left:3px solid transparent;transition:background .15s,color .15s,border-color .15s}
 .nav-item:hover{background:var(--card);color:var(--cream)}
 .nav-item.active{background:rgba(196,87,42,.12);border-left-color:var(--rust);color:var(--cream);font-weight:500}
 .nav-item .icon{font-size:1rem;width:20px;text-align:center}
-.sidebar-bottom{padding:1rem 1.3rem;border-top:1px solid var(--border)}
+.sidebar-bottom{padding:1rem 1.3rem;border-top:1px solid var(--border);flex-shrink:0}
 .user-chip{display:flex;align-items:center;gap:.7rem;background:var(--card);border-radius:10px;padding:.7rem .9rem}
 .user-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--rust),var(--clay));display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:700;color:#fff;flex-shrink:0}
 .user-info p{font-size:.82rem;color:var(--cream);font-weight:500}
@@ -209,6 +213,14 @@ textarea.cms-input{resize:vertical;min-height:90px;line-height:1.6}
 .cat-name-input{width:100%;background:none;border:none;border-bottom:1px solid var(--border);color:var(--cream);font-size:.9rem;font-weight:600;outline:none;padding-bottom:.3rem;margin-bottom:.6rem}
 .cat-upload-btn{font-size:.72rem;background:var(--card);border:1px solid var(--border);border-radius:6px;padding:.35rem .7rem;color:var(--sand);cursor:pointer;position:relative;display:inline-block;overflow:hidden}
 .cat-upload-btn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+/* VIDEOS ADMIN */
+.video-admin-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:1rem 1.2rem;margin-bottom:.8rem;display:grid;grid-template-columns:auto 1fr auto;gap:1rem;align-items:center}
+.video-thumb-admin{width:100px;height:56px;border-radius:8px;overflow:hidden;background:var(--surface);flex-shrink:0;position:relative;display:flex;align-items:center;justify-content:center;font-size:1.5rem}
+.video-thumb-admin img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.video-admin-info{min-width:0}
+.video-admin-title{font-size:.9rem;font-weight:600;color:var(--cream);margin-bottom:.2rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.video-admin-url{font-size:.72rem;color:var(--teal);font-family:monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.video-admin-status{font-size:.7rem;margin-top:.3rem}
 /* LOADING */
 .loading-overlay{position:fixed;inset:0;z-index:800;background:rgba(15,13,10,.82);display:none;flex-direction:column;align-items:center;justify-content:center;gap:1rem}
 .loading-overlay.show{display:flex}
@@ -280,6 +292,7 @@ textarea.cms-input{resize:vertical;min-height:90px;line-height:1.6}
         <div class="nav-item" data-label="Productos" onclick="showPanel('products',this)"><span class="icon">🛍</span>Productos</div>
         <div class="nav-item" data-label="Categorías" onclick="showPanel('categories',this)"><span class="icon">📂</span>Categorías</div>
         <div class="nav-item" data-label="Galería" onclick="showPanel('gallery',this)"><span class="icon">📷</span>Galería</div>
+        <div class="nav-item" data-label="Videos" onclick="showPanel('videos',this)"><span class="icon">🎬</span>Videos</div>
       </div>
     </nav>
     <div class="sidebar-bottom">
@@ -492,6 +505,17 @@ textarea.cms-input{resize:vertical;min-height:90px;line-height:1.6}
           <button class="btn-add" onclick="addGallerySlot()">+ Agregar foto</button>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem" id="gallery-admin-grid"></div>
+      </div>
+
+    </div>
+
+      <!-- VIDEOS -->
+      <div id="panel-videos" class="panel">
+        <div class="table-toolbar">
+          <span style="color:var(--muted);font-size:.85rem">Links de YouTube o Vimeo — aparecen en la sección Videos del sitio</span>
+          <button class="btn-add" onclick="addVideo()">+ Nuevo video</button>
+        </div>
+        <div id="videos-admin-list"></div>
       </div>
 
     </div>
@@ -813,6 +837,7 @@ async function initCMS(){
     ]);
     cfgRows.forEach(r=>CFG[r.key]=r.value);
     PRODS=prods;CATS=cats;GALLERY=gals;
+    await loadVideos();
     fillAllForms();
     renderProductsTable();
     renderCategories();
@@ -839,9 +864,10 @@ function showPanel(id,el){
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   document.getElementById('panel-'+id).classList.add('active');
   el.classList.add('active');
-  const t={dashboard:'Dashboard',orders:'Pedidos','site-config':'Configuración',hero:'Hero',announcement:'Barra de Anuncio','mid-banner':'Banner',about:'Nosotros',contact:'Contacto',products:'Productos',categories:'Categorías',gallery:'Galería'};
+  const t={dashboard:'Dashboard',orders:'Pedidos','site-config':'Configuración',hero:'Hero',announcement:'Barra de Anuncio','mid-banner':'Banner',about:'Nosotros',contact:'Contacto',products:'Productos',categories:'Categorías',gallery:'Galería',videos:'Videos'};
   document.getElementById('topbar-title').textContent=t[id]||id;
   if(id==='orders')loadAndRenderOrders();
+  if(id==='videos')renderVideosAdmin();
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -1098,6 +1124,99 @@ async function addGallerySlot(){
 }
 
 // ═══════════════════════════════════════════════════════════
+// VIDEOS
+// ═══════════════════════════════════════════════════════════
+let VIDEOS_ADMIN=[];
+
+function parseVideoThumb(url){
+  if(!url)return null;
+  const m=url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/);
+  if(m)return 'https://img.youtube.com/vi/'+m[1]+'/hqdefault.jpg';
+  return null;
+}
+
+async function loadVideos(){
+  try{
+    const r=await fetch(`${SB_URL}/rest/v1/videos?select=*&order=sort_order.asc`,{headers:sbH()});
+    VIDEOS_ADMIN=r.ok?await r.json():[];
+  }catch(e){VIDEOS_ADMIN=[];}
+}
+
+function renderVideosAdmin(){
+  const list=document.getElementById('videos-admin-list');
+  if(!list)return;
+  list.innerHTML='';
+  if(!VIDEOS_ADMIN.length){
+    list.innerHTML='<p style="color:var(--muted);text-align:center;padding:3rem;font-size:.85rem">No hay videos todavía — agrega uno con el botón +</p>';
+    return;
+  }
+  VIDEOS_ADMIN.forEach(v=>{
+    const thumb=parseVideoThumb(v.url);
+    const div=document.createElement('div');
+    div.className='video-admin-card';
+    div.innerHTML=`
+      <div class="video-thumb-admin">${thumb?`<img src="${thumb}" alt=""/>`:'🎬'}</div>
+      <div class="video-admin-info">
+        <div class="video-admin-title">${v.title||'Sin título'}</div>
+        <div class="video-admin-url">${v.url||''}</div>
+        <div class="video-admin-status">
+          <span class="tbadge ${v.status==='active'?'badge-active':'badge-draft'}">${v.status==='active'?'Activo':'Borrador'}</span>
+        </div>
+      </div>
+      <div class="action-btns">
+        <button class="btn-edit" onclick="editVideo('${v.id}')">✏ Editar</button>
+        <button class="btn-del" onclick="deleteVideo('${v.id}')">🗑</button>
+      </div>`;
+    list.appendChild(div);
+  });
+}
+
+function addVideo(){
+  const url=prompt('URL del video (YouTube o Vimeo):\n\n⚠️ Asegúrate de que el video tenga "Permitir inserción" activado en YouTube Studio → Más opciones.\n\nURL:','');
+  if(!url||!url.trim())return;
+  const title=prompt('Título del video (opcional):','')||'';
+  const desc=prompt('Descripción corta (opcional):','')||'';
+  saveVideoItem(null,url.trim(),title.trim(),desc.trim());
+}
+
+function editVideo(id){
+  const v=VIDEOS_ADMIN.find(x=>x.id===id);if(!v)return;
+  const url=prompt('URL del video:',v.url||'');
+  if(url===null)return;
+  const title=prompt('Título:',v.title||'')||'';
+  const desc=prompt('Descripción:',v.description||'')||'';
+  const status=confirm('¿Activo? (Cancelar = Borrador)')?'active':'draft';
+  saveVideoItem(id,url.trim(),title.trim(),desc.trim(),status);
+}
+
+async function saveVideoItem(id,url,title,desc,status='active'){
+  showLoad('Guardando video…');
+  try{
+    const data={
+      id:id||('v'+Date.now()),url,title,description:desc,status,
+      sort_order:id?VIDEOS_ADMIN.find(v=>v.id===id)?.sort_order||99:VIDEOS_ADMIN.length+1
+    };
+    await sbUpsert('videos',data);
+    await loadVideos();
+    renderVideosAdmin();
+    updateStats();
+    hideLoad();
+    toast('🎬 Video guardado');
+  }catch(e){hideLoad();toast('⚠️ '+e.message,true);}
+}
+
+async function deleteVideo(id){
+  if(!confirm('¿Eliminar este video?'))return;
+  showLoad('Eliminando…');
+  try{
+    await sbDelete('videos',id);
+    await loadVideos();
+    renderVideosAdmin();
+    hideLoad();
+    toast('🗑 Video eliminado');
+  }catch(e){hideLoad();toast('⚠️ '+e.message,true);}
+}
+
 // ORDERS
 // ═══════════════════════════════════════════════════════════
 async function loadAndRenderOrders(){
