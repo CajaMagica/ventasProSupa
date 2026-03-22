@@ -1,0 +1,10 @@
+# Archivo de configuración con claves privadas — NO subir a Git
+config.js
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
